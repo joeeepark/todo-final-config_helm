@@ -18,11 +18,13 @@ app.kubernetes.io/name: {{ include "todo-app.fullname" . }}
 app.kubernetes.io/environment: {{ . }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
+student-id: {{ .Values.studentId | quote }}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
 
 {{/* 이미지: 태그가 비었거나 latest 면 렌더링 단계에서 실패시킨다 */}}
 {{- define "todo-app.image" -}}
+{{- /* tag 는 "<태그>@sha256:<digest>" 형식 → repository:<태그>@sha256:<digest> (digest 고정) */ -}}
 {{- $tag := required "image.tag 를 envs/<env>/values.yaml 에 커밋 SHA 로 지정하세요" .Values.image.tag -}}
 {{- if eq (toString $tag) "latest" -}}
 {{- fail "image.tag 에 latest 는 쓸 수 없습니다 — 커밋 SHA 를 쓰세요" -}}
