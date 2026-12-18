@@ -1,0 +1,54 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: todo-20223044
+  namespace: argocd
+  labels:
+    student-id: "20223044"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: dev
+            auto: true       # dev: 자동 Sync (prune + selfHeal)
+          - env: stg
+            auto: true       # stg: 자동 Sync (prune + selfHeal)
+          - env: prod
+            auto: false      # prod: 수동 Sync (사람이 승인)
+  template:
+    metadata:
+      name: "todo-20223044-{{.env}}"
+      labels:
+        student-id: "20223044"
+        env: "{{.env}}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/joeeepark/todo-final-config_helm.git
+        targetRevision: main
+        path: charts/todo-app
+        helm:
+          releaseName: todo-app
+          valueFiles:
+            - "values-{{.env}}.yaml"     # 이미지(AR 경로 + <커밋SHA>@sha256:<digest>)·LB(prod 만) 가 여기서 결정
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "todo-20223044-{{.env}}"
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+        managedNamespaceMetadata:
+          labels:
+            student-id: "20223044"
+  templatePatch: |
+    {{- if .auto }}
+    spec:
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+    {{- end }}
